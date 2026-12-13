@@ -171,3 +171,44 @@ ggplot(
   theme_bw()
 
 #3: Cox model with treatment-by-time interaction
+
+# Conventional Cox model
+cox_ph <- coxph(
+  Surv(AVAL, 1 - CNSR) ~ TRT,
+  data = dat
+)
+
+summary(cox_ph)
+
+# Cox model with treatment-by-log(time) interaction
+cox_time <- coxph(
+  Surv(AVAL, 1 - CNSR) ~ TRT + tt(TRT),
+  data = dat,
+  tt = function(x, t, ...) {
+    x * log(pmax(t, 0.01))
+  }
+)
+
+summary(cox_time)
+
+# Extract interaction p-value
+interaction_p <- summary(cox_time)$coefficients[
+  "tt(TRT)", "Pr(>|z|)"
+]
+
+interaction_p
+#we conclude that there is statistical evidence of a time-dependent treatment effect
+
+#4: Schoenfeld residuals: an additional diagnostic
+ph_test <- cox.zph(
+  cox_ph,
+  transform = "km"
+)
+
+print(ph_test)
+
+# Plot Schoenfeld residuals
+plot(
+  ph_test,
+  var = "TRT"
+)
