@@ -1,1 +1,2 @@
-## Author: Hossam Mohamed ##
+#### Author: Hossam Mohamed ####
+## Simulate data set ##
