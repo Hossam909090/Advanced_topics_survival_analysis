@@ -1,14 +1,5 @@
 #### Author: Hossam Mohamed ####
 
-install.packages(c(
-  "survival",
-  "survminer",
-  "ggplot2",
-  "dplyr",
-  "survRM2",
-  "mvtnorm",
-  "nph"
-))
 
 library(survival)
 library(survminer)
@@ -212,3 +203,58 @@ plot(
   ph_test,
   var = "TRT"
 )
+
+#### RMST ####
+max_followup <- dat %>%
+  group_by(TRTA) %>%
+  summarise(
+    max_time = max(AVAL),
+    .groups = "drop"
+  )
+
+max_followup
+
+# Common restriction time
+tau <- min(max_followup$max_time)
+
+tau
+
+# Calculate RMST using survRM2
+
+rmst_result <- rmst2(
+  time = dat$AVAL,
+  status = 1 - dat$CNSR,
+  arm = dat$TRT,
+  tau = tau
+)
+
+# Display results
+print(rmst_result)
+
+# Extract the unadjusted results
+rmst_table <- rmst_result$unadjusted.result
+
+rmst_table
+
+## If the hypothesis is that experimental arm is superior to control arm then use the below code to get one sided p-value
+se <- rmst_diff["se"]
+
+# Calculate Z statistic
+z_rmst <- as.numeric(estimate / se)
+
+# One-sided p-value: experimental treatment is superior
+p_one_sided <- pnorm(
+  z_rmst,
+  lower.tail = FALSE
+)
+
+# Report
+rmst_summary <- data.frame(
+  Tau = tau,
+  RMST_difference = as.numeric(estimate),
+  SE = as.numeric(se),
+  Z = z_rmst,
+  One_sided_p = p_one_sided
+)
+
+rmst_summary
