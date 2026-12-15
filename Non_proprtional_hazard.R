@@ -236,11 +236,18 @@ rmst_table <- rmst_result$unadjusted.result
 
 rmst_table
 
-## If the hypothesis is that experimental arm is superior to control arm then use the below code to get one sided p-value
-se <- rmst_diff["se"]
+# RMST difference row
+rmst_diff <- rmst_table["RMST (arm=1)-(arm=0)", ]
 
+estimate <- rmst_diff["Est."]
+lower_ci <- rmst_diff["lower .95"]
+upper_ci <- rmst_diff["upper .95"]
+
+se <- (upper_ci - lower_ci) / (2 * qnorm(0.975))
 # Calculate Z statistic
 z_rmst <- as.numeric(estimate / se)
+
+## If the hypothesis is that experimental arm is superior to control arm then use the below code to get one sided p-value
 
 # One-sided p-value: experimental treatment is superior
 p_one_sided <- pnorm(
