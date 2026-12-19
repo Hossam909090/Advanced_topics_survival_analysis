@@ -8,6 +8,10 @@ library(dplyr)
 library(survRM2)
 library(mvtnorm)
 
+install.packages("remotes")
+remotes::install_github("phe9480/rgs")
+library(rgs)
+
 set.seed(20261212)
 
 #### Simulate data set ####
@@ -265,3 +269,44 @@ rmst_summary <- data.frame(
 )
 
 rmst_summary
+
+#### MaxCombo test ####
+# Add startification variable to the data
+dat$STRATA <- factor(
+  sample(
+    c("High risk", "Low risk"),
+    size = nrow(dat),
+    replace = TRUE
+  )
+)
+
+
+# MaxCombo with four FH weighting schemes
+
+maxcombo_result <- rgs::wlr.maxcombo(
+  time  = dat$AVAL,
+  event = 1 - dat$CNSR,
+  group = dat$TRT,
+  strata1 = dat$STRATA,
+  rho   = c(0, 1, 0, 1),
+  gamma = c(0, 0, 1, 1),
+  tau   = NULL,
+  s.tau = c(0, 0, 0, 0),
+  f.ws  = NULL,
+  side  = "one.sided"
+)
+# Individual test statistics and MaxCombo results
+maxcombo_result$test.results
+
+# Correlation matrix
+maxcombo_result$corr
+
+# Display all four individual statistics
+maxcombo_result$test.results
+
+# Extract MaxCombo statistic and p-value
+maxcombo_summary <- maxcombo_result$test.results %>%
+  filter(test.side == 1) %>%
+  select(z.max, p)
+
+maxcombo_summary
