@@ -310,3 +310,52 @@ maxcombo_summary <- maxcombo_result$test.results %>%
   select(z.max, p)
 
 maxcombo_summary
+
+
+#### time-dependent HRs  ####
+cox_time <- coxph(
+  Surv(AVAL, 1 - CNSR) ~ TRT + tt(TRT),
+  data = dat,
+  tt = function(x, t, ...) {
+    x * log(pmax(t, 0.01))
+  }
+)
+
+summary(cox_time)
+
+beta1 <- coef(cox_time)["TRT"]
+beta2 <- coef(cox_time)["tt(TRT)"]
+
+times <- c(1, 3, 6, 12, 18, 24)
+
+HR <- exp(
+  beta1 + beta2 * log(times)
+)
+
+data.frame(
+  Time = times,
+  HR = HR
+)
+
+# Adding 95% CI
+
+
+V <- vcov(cox_time)
+
+logHR <- beta1 +
+  beta2 * log(times)
+
+se_logHR <- sqrt(
+  V["TRT", "TRT"] +
+    log(times)^2 * V["tt(TRT)", "tt(TRT)"] +
+    2 * log(times) * V["TRT", "tt(TRT)"]
+)
+
+HR_results <- data.frame(
+  Time = times,
+  HR = exp(logHR),
+  Lower_CI = exp(logHR - 1.96 * se_logHR),
+  Upper_CI = exp(logHR + 1.96 * se_logHR)
+)
+
+HR_results
